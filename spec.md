@@ -4,7 +4,7 @@ What this fork (`nSimonFR-ai/t3code`, branch `nicos/fork-<version>`) changes on 
 
 Requirements use MUST / SHOULD. Each section ends with where the change lives and how it's checked, so the next merge of a newer release can carry it forward or drop it on purpose.
 
-Current base: `v0.1.11` (stable channel).
+Current base: `v0.1.13` (stable channel).
 
 The fork used to carry the Issues stack (pingdotgg/t3code#19576). Upstream ships Issues itself since 0.1.11, so the fork dropped it there; `~/.t3/backups/t3-fork-exit.sql` converts a database written by the old fork builds before their first start on this one.
 
@@ -24,7 +24,7 @@ Where: `isClaudeAmbientTaskStarted` and `handleSdkMessage` in `apps/server/src/o
 
 ## 3. One Linear key per project
 
-- R3.1 A project MAY carry its own key for a standalone tracker (Linear), so two projects on one server reach two workspaces. A tracker call for a project MUST use that project's key when one is saved, else the server's shared key from Settings.
+- R3.1 A project MAY carry its own key for a standalone tracker (Linear), so two projects on one server reach two workspaces. A tracker call for a project MUST use that project's key when one is saved, else the tracker account's key (the first account keeps the shared key's name).
 - R3.2 Keys live in the secret store as `issue-tracker-<base64url kind>-project-<base64url workspace root>-token`; the shared key keeps upstream's name. No migration, no settings change: a server without project keys behaves as upstream. There is no UI yet: a project key is written to the secrets folder by hand, the project bound to its team in Settings.
 
 Where: `IssueTrackerCredentialProject` and `issueTrackerProjectSecretName` in `apps/server/src/issue/IssueTrackerHostLive.ts`; `withProjectCredentials` in `IssueTrackerRegistry.ts` runs each call with its target's `cwd` (the project's workspace root). Check: `IssueTrackerProjectCredentials.test.ts`. Upstream: pingdotgg/t3code#39179 (several Linear accounts, open); drop this section once it ships.

@@ -1,6 +1,8 @@
 /**
- * Standalone tracker credentials from the secret store, one per tracker kind (stable names).
- * Fork: a key saved for a project's workspace root wins over the shared one.
+ * The server's `IssueTrackerHost`: standalone tracker credentials out of the secret store, one
+ * per tracker account. The first account's name is stable across releases so a saved key
+ * survives upgrades.
+ * Fork: a key saved for a project's workspace root wins over the account's key.
  *
  * @module issue/IssueTrackerHostLive
  */
@@ -8,14 +10,20 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import type { IssueTrackerKind } from "@t3tools/contracts";
+import type { IssueTrackerAccountId, IssueTrackerKind } from "@t3tools/contracts";
 import { IssueTrackerError } from "@t3tools/source-control-core/server/IssueTracker";
 import * as IssueTrackerHost from "@t3tools/source-control-core/server/IssueTrackerHost";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 
-export function issueTrackerSecretName(tracker: IssueTrackerKind): string {
-  return `issue-tracker-${Buffer.from(tracker, "utf8").toString("base64url")}-token`;
+export function issueTrackerSecretName(
+  tracker: IssueTrackerKind,
+  accountId: IssueTrackerAccountId | null = null,
+): string {
+  const kind = Buffer.from(tracker, "utf8").toString("base64url");
+  return accountId === null
+    ? `issue-tracker-${kind}-token`
+    : `issue-tracker-${kind}-account-${accountId}-token`;
 }
 
 /** The workspace root of the project a tracker call serves, if any. */
@@ -45,7 +53,9 @@ const make = Effect.gen(function* () {
       project === undefined
         ? Option.none<Uint8Array>()
         : yield* secrets.get(issueTrackerProjectSecretName(tracker, project));
-    return Option.isSome(own) ? own : yield* secrets.get(issueTrackerSecretName(tracker));
+    if (Option.isSome(own)) return own;
+    const accountId = yield* IssueTrackerHost.IssueTrackerAccount;
+    return yield* secrets.get(issueTrackerSecretName(tracker, accountId));
   });
   return IssueTrackerHost.IssueTrackerHost.of({
     credentials: {
