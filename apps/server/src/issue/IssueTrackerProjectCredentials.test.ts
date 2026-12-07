@@ -29,7 +29,13 @@ const trackerReadingKey = Effect.gen(function* () {
   return {
     kind: "linear",
     getIssue: (_input: { readonly cwd: string }) =>
-      host.credentials.get(LINEAR).pipe(Effect.map(Option.getOrElse(() => "none"))),
+      host.credentials
+        .get(LINEAR)
+        .pipe(
+          Effect.map(
+            Option.match({ onNone: () => "none", onSome: (credential) => credential.token }),
+          ),
+        ),
     parseIssueUrl: () => null,
   } as unknown as StandaloneIssueTrackerApi;
 });
