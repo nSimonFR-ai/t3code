@@ -4,7 +4,7 @@ What this fork (`nSimonFR-ai/t3code`, branch `nicos/fork-<version>`) changes on 
 
 Requirements use MUST / SHOULD. Each section ends with where the change lives and how it's checked, so the next merge of a newer release can carry it forward or drop it on purpose.
 
-Current base: `v0.1.14` (stable channel).
+Current base: `v0.1.15` (stable channel).
 
 The fork used to carry the Issues stack (pingdotgg/t3code#19576). Upstream ships Issues itself since 0.1.11, so the fork dropped it there; `~/.t3/backups/t3-fork-exit.sql` converts a database written by the old fork builds before their first start on this one.
 
