@@ -64,6 +64,7 @@ import type { UsageLimitSourceSnapshots } from "@t3tools/contracts";
 import { feedbackBannerItem } from "./chat/ComposerFeedback";
 import { freshSessionBannerItem } from "./chat/ComposerFreshSession";
 import { heldComposerSendBannerItem } from "./chat/ComposerHeldSendBanner";
+import { usePopOutHintBannerItem } from "./chat/ComposerPopOutHint";
 import { armFreshSession, disarmFreshSession, useFreshSessionArmed } from "./chat/freshSessionArms";
 import {
   cancelHeldComposerSend,
@@ -788,6 +789,9 @@ export default function ChatView(props: ChatViewProps) {
       const referenced = new Set(collectInlineContextIds(draft.prompt));
       return draft.threadContexts.filter((record) => referenced.has(record.contextId));
     }),
+  );
+  const composerHasPromptText = useComposerDraftStore(
+    (store) => (store.getComposerDraft(composerDraftTarget)?.prompt.trim().length ?? 0) > 0,
   );
   const composerHasNonPromptContent = useComposerDraftStore((store) => {
     const draft = store.getComposerDraft(composerDraftTarget);
@@ -2949,8 +2953,15 @@ export default function ChatView(props: ChatViewProps) {
     messages,
   );
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
+  const popOutHintBannerItem = usePopOutHintBannerItem({
+    shell: activeThreadShell,
+    parentTitle: parentSubagentThread?.title ?? null,
+    composerHasText: composerHasPromptText,
+    resolve: messages,
+  });
   const composerBannerItems = (() => {
     const handoffItems = threadHandoffBannerItem === null ? [] : [threadHandoffBannerItem];
+    const popOutHintItems = popOutHintBannerItem === null ? [] : [popOutHintBannerItem];
     const fallbackSelection = draftFallback?.selection;
     const defaultSelection =
       draftDefaultModelSelection ??
@@ -3031,6 +3042,7 @@ export default function ChatView(props: ChatViewProps) {
         ...heldSendItems,
         ...systemComposerBannerItems,
         ...handoffItems,
+        ...popOutHintItems,
       ];
     }
     return [
@@ -3044,6 +3056,7 @@ export default function ChatView(props: ChatViewProps) {
       ...heldSendItems,
       ...systemComposerBannerItems,
       ...handoffItems,
+      ...popOutHintItems,
       branchMismatchBannerItem(
         {
           mismatchKey: activeBranchMismatchKey,
