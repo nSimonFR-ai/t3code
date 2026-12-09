@@ -24688,5 +24688,7 @@
   "288dbe4b9375018f": "Przenieś go na najwyższy poziom, aby prowadzić go samodzielnie: przestanie raportować i zatrzymywać się razem z wątkiem nadrzędnym.",
   "a2f164cc4aa44609": "Możesz przenieść go na najwyższy poziom, gdy jego bieżąca praca się zakończy i trafi do wątku nadrzędnego.",
   "41400da8e25200a4": "Przenieś",
-  "c9d36d4a900d544d": "Raportuj dalej"
+  "c9d36d4a900d544d": "Raportuj dalej",
+  "f93d4a28971c294e": "Przywróć pod wątek nadrzędny",
+  "9f849f77a278b258": "Nie można przywrócić wątku"
 }

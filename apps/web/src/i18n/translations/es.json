@@ -23047,5 +23047,7 @@
   "288dbe4b9375018f": "Sácalo al nivel superior para dirigirlo tú: deja de informar y de detenerse con su hilo principal.",
   "a2f164cc4aa44609": "Podrás sacarlo al nivel superior cuando su trabajo actual termine y llegue a su hilo principal.",
   "41400da8e25200a4": "Sacar",
-  "c9d36d4a900d544d": "Seguir informando"
+  "c9d36d4a900d544d": "Seguir informando",
+  "f93d4a28971c294e": "Devolver a su hilo principal",
+  "9f849f77a278b258": "No se pudo devolver el hilo"
 }

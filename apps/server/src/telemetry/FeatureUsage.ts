@@ -35,6 +35,7 @@ const COMMAND_FEATURES: {
   "thread.snooze": () => ({ feature: "thread.snooze" }),
   "thread.pin": () => ({ feature: "thread.pin" }),
   "thread.detach": () => ({ feature: "thread.detach" }),
+  "thread.reattach": () => ({ feature: "thread.reattach" }),
   "thread.settle": () => ({ feature: "thread.settle" }),
   "thread.pull-request.link": () => ({ feature: "thread.pull_request.link" }),
   "thread.pull-request.watch": (command) =>

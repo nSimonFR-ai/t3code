@@ -106,6 +106,7 @@ import { useMissingWorkspace } from "./useThreadWorkspace";
 import { useThreadComposerState } from "../../state/use-thread-composer-state";
 import {
   resolveMergeBackTargetThreadId,
+  threadPopInAvailability,
   threadPopOutAvailability,
 } from "@t3tools/client-runtime/state/thread-relationships";
 import { resolveProjectDisplayTitle } from "@t3tools/client-runtime/state/project-grouping";
@@ -841,6 +842,42 @@ function ThreadRouteContent(
       },
     });
   };
+  const popIn = useAtomCommand(threadEnvironment.popIn, { reportFailure: false });
+  const popInAvailability =
+    selectedThread && canOperateThread
+      ? threadPopInAvailability(selectedThread.source)
+      : "unsupported";
+  const handlePopIn = () => {
+    if (!selectedThread || popOutBusyRef.current) return;
+    if (popInAvailability === "blocked") {
+      Dialog.alert(gt`Can't pop back in yet`, gt`Wait for it to finish or stop it first.`);
+      return;
+    }
+    const environmentId = selectedThread.environmentId;
+    const threadId = selectedThread.id;
+    Dialog.confirm({
+      title: gt`Pop back in to its parent?`,
+      message: gt`It leaves your list and reports to the thread it came from again.`,
+      confirmText: gt`Pop back in`,
+      onConfirm: () => {
+        if (popOutBusyRef.current) return;
+        popOutBusyRef.current = true;
+        void popIn({ environmentId, input: { threadId } })
+          .then((result) => {
+            if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+              const error = squashAtomCommandFailure(result);
+              Dialog.alert(
+                gt`Could not pop thread back in`,
+                error instanceof Error ? error.message : gt`Try again.`,
+              );
+            }
+          })
+          .finally(() => {
+            popOutBusyRef.current = false;
+          });
+      },
+    });
+  };
   const mergeBack = useAtomCommand(threadEnvironment.mergeBack, "merge thread back");
   const mergeBackTargetThreadId = resolveMergeBackTargetThreadId(selectedThreadDetail);
   const mergeBackRun =
@@ -1487,6 +1524,7 @@ function ThreadRouteContent(
               onOpenFilesInspector={handleOpenFilesInspector}
               onReturnToThread={props.onReturnToThread}
               onPopOut={popOutAvailability === "unsupported" ? undefined : handlePopOut}
+              onPopIn={popInAvailability === "unsupported" ? undefined : handlePopIn}
             />
           )
         }

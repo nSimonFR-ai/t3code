@@ -33,6 +33,7 @@ import {
   isOrchestrationV2WorkActive,
   isDelegatedChildThread,
   isDelegatedTaskReported,
+  isPoppedOutChildThread,
   isProviderNativeSubagentThread,
   MessageId,
   type NodeId,
@@ -721,6 +722,7 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "thread.unsnooze":
     case "thread.auto-settle.set":
     case "thread.detach":
+    case "thread.reattach":
     case "thread.pin":
     case "thread.unpin":
     case "thread.pin.reorder":
@@ -6442,6 +6444,88 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           relationshipToParent: null,
           rootThreadId: thread.lineage.rootThreadId,
           detachedFrom: { threadId: parentThreadId },
+        },
+        updatedAt: now,
+      },
+    });
+  });
+
+  // Pop-out in reverse, under the same rule: only an idle child may change parents.
+  const dispatchThreadReattach = Effect.fn("orchestrationV2.dispatch.threadReattach")(function* (
+    command: Extract<OrchestrationV2ServerCommand, { readonly type: "thread.reattach" }>,
+    events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
+  ) {
+    const refuse = (cause: string) =>
+      new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: `Thread ${command.threadId} ${cause}`,
+      });
+    const child = yield* loadProjectionForCommand(command, [
+      "runs",
+      "runtimeRequests",
+      "providerThreads",
+      "providerSessions",
+      "subagents",
+    ]);
+    const thread = child.thread;
+    if (thread.deletedAt !== null) return yield* refuse("is deleted.");
+    if (thread.archivedAt !== null) return yield* refuse("is archived.");
+    const parentThreadId = thread.lineage.detachedFrom?.threadId;
+    if (!isPoppedOutChildThread(thread) || parentThreadId === undefined) {
+      return yield* refuse("was not popped out of a parent thread.");
+    }
+    if (
+      threadHasUnfinishedWork(child) ||
+      child.providerThreads.some((thread) => (thread.pendingBackgroundTasks?.length ?? 0) > 0) ||
+      child.subagents.some((task) => isOrchestrationV2WorkActive(task.status))
+    ) {
+      return yield* refuse("is still working. Wait for it to finish or stop it first.");
+    }
+    for (const session of child.providerSessions) {
+      if (yield* sessionHasBackgroundWork(session, child.providerThreads)) {
+        return yield* refuse("is still working. Wait for it to finish or stop it first.");
+      }
+    }
+    const originalTaskId = thread.forkedFrom?.type === "node" ? thread.forkedFrom.nodeId : null;
+    const parent = yield* projectionStore
+      .getThreadRecords(
+        parentThreadId,
+        ["subagents"],
+        originalTaskId === null ? undefined : { subagentIds: [originalTaskId] },
+      )
+      .pipe(mapDispatchError(command));
+    if (parent.thread.deletedAt !== null || parent.thread.archivedAt !== null) {
+      return yield* refuse(
+        `cannot return to ${parentThreadId}: that thread is archived or deleted.`,
+      );
+    }
+    // Follow-ups copy the original task, so without it the parent would never hear from the child.
+    if (
+      !parent.subagents.some(
+        (task) =>
+          task.id === originalTaskId &&
+          task.origin === "app_owned" &&
+          task.childThreadId === thread.id,
+      )
+    ) {
+      return yield* refuse(`cannot return to ${parentThreadId}: its delegated task is gone.`);
+    }
+    const now = yield* DateTime.now;
+    yield* emit(
+      events,
+      command,
+    )({
+      type: "thread.reattached",
+      threadId: thread.id,
+      providerInstanceId: thread.providerInstanceId,
+      occurredAt: now,
+      payload: {
+        ...thread,
+        lineage: {
+          parentThreadId,
+          relationshipToParent: "subagent",
+          rootThreadId: thread.lineage.rootThreadId,
         },
         updatedAt: now,
       },
@@ -16333,9 +16417,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   );
 
   /**
-   * Safe to read without holding either thread's dispatch lock: fork origin is immutable and
-   * lineage only ever leaves a parent (pop-out), so a stale read names the parent the child had,
-   * and work under that parent's lock re-reads the child's lineage.
+   * Safe to read without holding either thread's dispatch lock: fork origin is immutable, a stale
+   * read after a pop-out names the parent the child had, and work under that parent's lock
+   * re-reads the child's lineage. Pop-in holds the child's message intake lock, so a message
+   * reads the lineage either before or after it, never across it.
    */
   const appOwnedSubagentParentThreadId = Effect.fn("Orchestrator.appOwnedSubagentParentThreadId")(
     function* (childThreadId: ThreadId) {
@@ -17583,6 +17668,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       case "thread.detach":
         yield* dispatchThreadDetach(command, events);
         break;
+      case "thread.reattach":
+        yield* dispatchThreadReattach(command, events);
+        break;
       case "provider-session.detach":
         yield* dispatchProviderSessionDetach(command, events, effects);
         break;
@@ -18341,6 +18429,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       );
     // Answering a message-mode question can also start a follow-up, and a pop-out must not
     // race the parent writing a follow-up task for the child.
+    if (command.type === "thread.reattach") {
+      // Taken in a message's order (intake, then parent, then child) so no message to the child
+      // reads its lineage before the pop-in and records its follow-up after it.
+      const formerParent = (yield* projectionStore
+        .getThread(command.threadId)
+        .pipe(mapDispatchError(command))).lineage.detachedFrom?.threadId;
+      return yield* messageIntake.withLock(
+        command.threadId,
+        formerParent === undefined ? dispatch : threadDispatch.withLock(formerParent, dispatch),
+      );
+    }
     return yield* command.type === "runtime-request.respond" || command.type === "thread.detach"
       ? withSubagentParentLock(command.threadId, dispatch)
       : dispatch;

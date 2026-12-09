@@ -13911,5 +13911,12 @@
   "ee904ce2d9eb12e8": "No se pudo cargar esta imagen.",
   "3b4425712658dc07": "Permite que T3 Code añada fotos en Ajustes.",
   "9cbfb8fc9be6b579": ["Siguiendo las solicitudes de incorporación ", ["references"]],
-  "8aa9ad39cfb09049": "El relay está limitando las actualizaciones de actividad del agente de este entorno."
+  "8aa9ad39cfb09049": "El relay está limitando las actualizaciones de actividad del agente de este entorno.",
+  "f93d4a28971c294e": "Devolver a su hilo principal",
+  "19d0559e8a048322": "Volver a informar al hilo de origen",
+  "12e99ef5edc324d4": "Aún no se puede devolver",
+  "c65a061becae6ce9": "¿Devolver a su hilo principal?",
+  "8fb5682be8c20249": "Sale de tu lista y vuelve a informar al hilo de origen.",
+  "6e9df62030570107": "Devolver",
+  "d08a7f49b7e5871c": "No se pudo devolver el hilo"
 }

@@ -776,6 +776,17 @@ export const popOutThread = Effect.fn("EnvironmentCommands.popOutThread")(functi
   });
 });
 
+export type PopInThreadInput = ThreadCommandInput;
+export const popInThread = Effect.fn("EnvironmentCommands.popInThread")(function* (
+  input: PopInThreadInput,
+) {
+  return yield* dispatch({
+    type: "thread.reattach",
+    commandId: yield* allocateCommandId(input),
+    threadId: input.threadId,
+  });
+});
+
 export const updateThreadMetadata = Effect.fn("EnvironmentCommands.updateThreadMetadata")(
   function* (input: UpdateThreadMetadataInput) {
     const commandId = yield* allocateCommandId(input);
