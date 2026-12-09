@@ -21865,10 +21865,10 @@
   "e7099a2abf7a2773": "tts 텍스트 음성 변환 소리 내어 읽기 음성 재생 Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["풀 리퀘스트 ", ["references"], " 감시 중"],
   "8aa9ad39cfb09049": "릴레이가 이 환경의 에이전트 활동 업데이트를 제한하고 있습니다.",
-  "38d876b76198cb3a": "the parent thread",
-  "aa569151733c9c9c": ["Replies here are reported to ", ["parent"]],
-  "288dbe4b9375018f": "Pop it out to drive it yourself: it stops reporting and stopping with its parent.",
-  "a2f164cc4aa44609": "You can pop it out once its current work finishes and reaches its parent.",
-  "41400da8e25200a4": "Pop out",
-  "c9d36d4a900d544d": "Keep reporting"
+  "38d876b76198cb3a": "상위 스레드",
+  "aa569151733c9c9c": ["여기의 답변은 ", ["parent"], "에 보고됩니다"],
+  "288dbe4b9375018f": "최상위로 옮겨 직접 진행하세요. 더 이상 상위 스레드에 보고하거나 함께 중지되지 않습니다.",
+  "a2f164cc4aa44609": "현재 작업이 끝나고 결과가 상위 스레드에 전달되면 최상위로 옮길 수 있습니다.",
+  "41400da8e25200a4": "옮기기",
+  "c9d36d4a900d544d": "계속 보고"
 }
