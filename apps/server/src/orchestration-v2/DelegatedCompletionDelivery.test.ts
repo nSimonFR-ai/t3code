@@ -3302,6 +3302,94 @@ it.layer(Layer.merge(layerTest, ProviderContinuationRequests.layer))(
       }),
     );
 
+    it.effect("pops a child back in, and the user's next message reports to the parent again", () =>
+      Effect.gen(function* () {
+        const orchestrator = yield* Orchestrator.OrchestratorV2;
+        const now = yield* DateTime.now;
+        const parentThreadId = ThreadId.make("thread:pop-in-parent");
+        const projectId = ProjectId.make("project:pop-in");
+        const parentRunId = RunId.make("run:pop-in-parent");
+        const rootNodeId = NodeId.make("node:pop-in-parent");
+        yield* seedParentWithTerminalTask({
+          threadId: parentThreadId,
+          projectId,
+          runId: parentRunId,
+          rootNodeId,
+          taskId: NodeId.make("node:pop-in-seed"),
+          deliveryState: "acknowledged",
+          now,
+        });
+        const child = yield* seedRestartCancelledChild({
+          parentThreadId,
+          projectId,
+          parentRunId,
+          rootNodeId,
+          name: "pop-in-child",
+          completionWake: "always",
+          continuationPending: false,
+          runStatus: "completed",
+          now,
+        });
+        const popIn = (name: string) =>
+          orchestrator.dispatch({
+            type: "thread.reattach",
+            commandId: CommandId.make(`command:pop-in:${name}`),
+            threadId: child.childThreadId,
+          });
+        assert.include(yield* refusalOf(popIn("attached")), "was not popped out");
+        yield* orchestrator.recoverDelegatedTasks;
+        yield* orchestrator.dispatch({
+          type: "delegated_task.completion-delivery.acknowledge",
+          commandId: CommandId.make("command:pop-in:acknowledge"),
+          parentThreadId,
+          taskId: child.taskId,
+          observedByRunId: parentRunId,
+        });
+        yield* orchestrator.dispatch({
+          type: "thread.detach",
+          commandId: CommandId.make("command:pop-in:pop-out"),
+          threadId: child.childThreadId,
+        });
+        yield* popIn("back");
+
+        const back = yield* orchestrator.getThreadProjection(child.childThreadId);
+        assert.deepStrictEqual(back.thread.lineage, {
+          parentThreadId,
+          relationshipToParent: "subagent",
+          rootThreadId: parentThreadId,
+        });
+        assert.deepStrictEqual(yield* orchestrator.listAppOwnedChildThreadIds(parentThreadId), [
+          child.childThreadId,
+        ]);
+        const shell = (yield* orchestrator.getShellSnapshot()).threads.find(
+          (row) => row.id === child.childThreadId,
+        );
+        assert.isFalse(shell !== undefined && isListedThreadLineage(shell.lineage));
+        assert.include(yield* refusalOf(popIn("twice")), "was not popped out");
+
+        yield* orchestrator.dispatch({
+          type: "message.dispatch",
+          createdBy: "user",
+          creationSource: "web",
+          commandId: CommandId.make("command:pop-in:followup"),
+          threadId: child.childThreadId,
+          messageId: MessageId.make("message:pop-in:followup"),
+          text: "Back under the parent.",
+          attachments: [],
+          dispatchMode: { type: "queue_after_active" },
+        });
+        const followup = (yield* orchestrator.getThreadProjection(child.childThreadId)).runs.find(
+          (run) => run.ordinal === 2,
+        );
+        assert.isDefined(followup?.delegatedTaskId);
+        const task = (yield* orchestrator.getThreadProjection(parentThreadId)).subagents.find(
+          (row) => row.id === followup?.delegatedTaskId,
+        );
+        assert.equal(task?.childThreadId, child.childThreadId);
+        assert.isNull(task?.result);
+      }),
+    );
+
     it.effect(
       "refuses to pop out a working child, a provider's subagent, or a top-level thread",
       () =>

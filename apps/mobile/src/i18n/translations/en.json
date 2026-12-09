@@ -13696,5 +13696,12 @@
   "ee904ce2d9eb12e8": "This image could not be loaded.",
   "3b4425712658dc07": "Allow T3 Code to add photos in Settings.",
   "9cbfb8fc9be6b579": ["Watching pull requests ", ["references"]],
-  "8aa9ad39cfb09049": "Relay is limiting agent activity updates from this environment."
+  "8aa9ad39cfb09049": "Relay is limiting agent activity updates from this environment.",
+  "f93d4a28971c294e": "Pop back in to its parent",
+  "19d0559e8a048322": "Report to the thread it came from again",
+  "12e99ef5edc324d4": "Can't pop back in yet",
+  "c65a061becae6ce9": "Pop back in to its parent?",
+  "8fb5682be8c20249": "It leaves your list and reports to the thread it came from again.",
+  "6e9df62030570107": "Pop back in",
+  "d08a7f49b7e5871c": "Could not pop thread back in"
 }

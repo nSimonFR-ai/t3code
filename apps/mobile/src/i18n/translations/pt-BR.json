@@ -13899,5 +13899,12 @@
   "ee904ce2d9eb12e8": "Não foi possível carregar esta imagem.",
   "3b4425712658dc07": "Permita que o T3 Code adicione fotos nos Ajustes.",
   "9cbfb8fc9be6b579": ["Monitorando os pull requests ", ["references"]],
-  "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente."
+  "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente.",
+  "f93d4a28971c294e": "Devolver à conversa principal",
+  "19d0559e8a048322": "Voltar a reportar à conversa de origem",
+  "12e99ef5edc324d4": "Ainda não é possível devolver",
+  "c65a061becae6ce9": "Devolver à conversa principal?",
+  "8fb5682be8c20249": "Ela sai da sua lista e volta a reportar à conversa de origem.",
+  "6e9df62030570107": "Devolver",
+  "d08a7f49b7e5871c": "Não foi possível devolver a conversa"
 }

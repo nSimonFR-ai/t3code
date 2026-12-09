@@ -16,8 +16,10 @@ import {
   PinIcon,
   PinOffIcon,
   RefreshCwIcon,
+  SquareArrowOutUpRightIcon,
   TimerIcon,
   Trash2Icon,
+  Undo2Icon,
 } from "lucide-react";
 
 import { useThreadActionMenu } from "../hooks/useThreadActionMenu";
@@ -45,8 +47,10 @@ const ICONS: Record<string, LucideIcon> = {
   pin: PinIcon,
   "pin-off": PinOffIcon,
   "refresh-cw": RefreshCwIcon,
+  "square-arrow-out-up-right": SquareArrowOutUpRightIcon,
   timer: TimerIcon,
   trash: Trash2Icon,
+  "undo-2": Undo2Icon,
 };
 
 // The palette has its own rows for these, and no inline title editor for rename.

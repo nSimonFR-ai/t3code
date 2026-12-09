@@ -28,6 +28,7 @@ export type ThreadActionMenuId =
   | "regenerate-title"
   | "mark-unread"
   | "pop-out"
+  | "pop-in"
   | "share-guest"
   | "move-workspace"
   | "continue-elsewhere"
@@ -138,6 +139,7 @@ export interface ThreadActionMenuState {
   /** A No project thread with its own folder, on a server that can promote it. */
   readonly canTurnIntoProject?: boolean;
   readonly popOut?: ThreadPopOutAvailability;
+  readonly popIn?: ThreadPopOutAvailability;
 }
 
 /** Local navigation, read markers, and copying remain available to read-only clients. */
@@ -264,6 +266,18 @@ export function buildThreadActionMenuItems(
             label: resolve(msg("Pop out to top level")),
             icon: "square-arrow-out-up-right",
             ...(state.popOut === "blocked"
+              ? { disabled: true, detail: resolve(POP_OUT_BLOCKED_HINT) }
+              : {}),
+          },
+        ]
+      : []),
+    ...(state.popIn === "available" || state.popIn === "blocked"
+      ? [
+          {
+            id: "pop-in" as const,
+            label: resolve(msg("Pop back in to its parent")),
+            icon: "undo-2",
+            ...(state.popIn === "blocked"
               ? { disabled: true, detail: resolve(POP_OUT_BLOCKED_HINT) }
               : {}),
           },

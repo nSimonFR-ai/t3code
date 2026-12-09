@@ -723,6 +723,17 @@ export function isDelegatedTaskReported(
     : delivery === "acknowledged" || delivery === "delivered" || delivery === "disposed";
 }
 
+/** A delegated child the user popped out to top level, which can be put back under that parent. */
+export function isPoppedOutChildThread(
+  thread: Pick<OrchestrationV2AppThread, "lineage" | "creationSource">,
+): boolean {
+  return (
+    thread.lineage.detachedFrom !== undefined &&
+    thread.lineage.parentThreadId === null &&
+    thread.creationSource !== "provider"
+  );
+}
+
 export const IDLE_COMPACTION_TEXT = "/compact";
 
 /**
@@ -2402,6 +2413,7 @@ export const OrchestrationV2DomainEvent = Schema.Union([
       "thread.snoozed",
       "thread.unsnoozed",
       "thread.detached",
+      "thread.reattached",
       "thread.pinned",
       "thread.auto-settle-set",
       "thread.unpinned",
@@ -3518,6 +3530,7 @@ export const OrchestrationV2DomainEventJson = Schema.Union([
       "thread.snoozed",
       "thread.unsnoozed",
       "thread.detached",
+      "thread.reattached",
       "thread.pinned",
       "thread.auto-settle-set",
       "thread.unpinned",
@@ -3793,6 +3806,11 @@ export const OrchestrationV2Command = Schema.Union([
   }),
   Schema.Struct({
     type: Schema.Literal("thread.detach"),
+    commandId: CommandId,
+    threadId: ThreadId,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("thread.reattach"),
     commandId: CommandId,
     threadId: ThreadId,
   }),

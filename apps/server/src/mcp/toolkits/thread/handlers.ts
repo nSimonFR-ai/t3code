@@ -451,10 +451,26 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
           ) {
             return yield* new OrchestratorMcpFailure({
               code: "invalid_request",
-              message: "A thread cannot pop itself out; its parent or the user can.",
+              message:
+                caller?.id === projection.thread.id
+                  ? "A thread cannot pop itself out; its parent or the user can."
+                  : "Only the child's parent thread or the user can pop it out.",
             });
           }
           command = { ...common, type: "thread.detach" };
+          break;
+        case "pop_in":
+          // A popped-out child is the user's; only they or the parent it left may take it back.
+          if (
+            scope.client?.senderThread !== undefined ||
+            (caller !== undefined && caller.id !== projection.thread.lineage.detachedFrom?.threadId)
+          ) {
+            return yield* new OrchestratorMcpFailure({
+              code: "invalid_request",
+              message: "Only the thread it was popped out of, or the user, can pop it back in.",
+            });
+          }
+          command = { ...common, type: "thread.reattach" };
           break;
         case "pin": {
           // Always send a key, as the client does: the reducer ignores it for a

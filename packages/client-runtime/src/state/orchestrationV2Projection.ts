@@ -340,6 +340,7 @@ export function applyOrchestrationV2ProjectionEvent(
     case "thread.snoozed":
     case "thread.unsnoozed":
     case "thread.detached":
+    case "thread.reattached":
     case "thread.auto-settle-set":
     case "thread.pinned":
     case "thread.unpinned":

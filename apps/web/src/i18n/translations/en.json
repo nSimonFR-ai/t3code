@@ -22761,5 +22761,7 @@
   "288dbe4b9375018f": "Pop it out to drive it yourself: it stops reporting and stopping with its parent.",
   "a2f164cc4aa44609": "You can pop it out once its current work finishes and reaches its parent.",
   "41400da8e25200a4": "Pop out",
-  "c9d36d4a900d544d": "Keep reporting"
+  "c9d36d4a900d544d": "Keep reporting",
+  "f93d4a28971c294e": "Pop back in to its parent",
+  "9f849f77a278b258": "Failed to pop thread back in"
 }

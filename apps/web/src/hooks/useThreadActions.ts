@@ -239,6 +239,17 @@ export function usePopOutThread() {
     });
 }
 
+export function usePopInThread() {
+  const popInThreadMutation = useOrchestrationCommand(threadEnvironment.popIn, {
+    reportFailure: false,
+  });
+  return (target: ScopedThreadRef) =>
+    popInThreadMutation({
+      environmentId: target.environmentId,
+      input: { threadId: target.threadId },
+    });
+}
+
 function useMarkThreadUnread() {
   const markThreadUnreadMutation = useAtomCommand(threadEnvironment.markUnread, {
     reportFailure: false,

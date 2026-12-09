@@ -392,7 +392,11 @@ it.effect("allows an agent to pop out only its own child", () => {
       else
         expect(declaredFailure(result)).toMatchObject({
           code: "invalid_request",
-          message: expect.stringContaining("cannot pop itself out"),
+          message: expect.stringContaining(
+            target === undefined || target === threadId
+              ? "cannot pop itself out"
+              : "Only the child's parent thread",
+          ),
         });
     }
     expect(dispatched).toMatchObject([{ type: "thread.detach", threadId: otherThreadId }]);
@@ -412,6 +416,63 @@ it.effect("allows an agent to pop out only its own child", () => {
                   lineage: {
                     ...shell.lineage,
                     parentThreadId: id === ThreadId.make("mcp-core-child") ? threadId : null,
+                  },
+                }),
+              );
+            },
+            dispatch: (command) => {
+              dispatched.push(command);
+              return Effect.succeed({ sequence: 1 } as never);
+            },
+          }),
+        ),
+      ),
+    ),
+  );
+});
+
+it.effect("allows an agent to pop back in only a child it popped out", () => {
+  const dispatched: Array<unknown> = [];
+  return Effect.gen(function* () {
+    const server = yield* McpServer.McpServer;
+    const otherThreadId = ThreadId.make("mcp-core-child");
+    for (const target of [undefined, threadId, otherThreadId, ThreadId.make("unrelated")]) {
+      const result = yield* server
+        .callTool({
+          name: "t3_thread_organize",
+          arguments: { action: "pop_in", ...(target === undefined ? {} : { threadId: target }) },
+        })
+        .pipe(
+          Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
+          Effect.provideService(McpSchema.McpServerClient, client),
+        );
+      if (target === otherThreadId) expect(result.isError).not.toBe(true);
+      else
+        expect(declaredFailure(result)).toMatchObject({
+          code: "invalid_request",
+          message: expect.stringContaining("Only the thread it was popped out of"),
+        });
+    }
+    expect(dispatched).toMatchObject([{ type: "thread.reattach", threadId: otherThreadId }]);
+  }).pipe(
+    Effect.provide(
+      layerThreadToolkit.pipe(
+        Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
+        Layer.provide(NodeCrypto.layer),
+        Layer.provide(
+          Layer.mock(ThreadManagement.ThreadManagementService)({
+            getThreadShell: (id) => Effect.succeed(McpToolAccessTestkit.liveThreadShell(id)),
+            getProjectThreadRecords: ({ threadId: id }) => {
+              const shell = McpToolAccessTestkit.liveThreadShell(id);
+              return Effect.succeed(
+                McpToolAccessTestkit.idleThreadProjection({
+                  ...shell,
+                  lineage: {
+                    ...shell.lineage,
+                    parentThreadId: null,
+                    ...(id === ThreadId.make("mcp-core-child")
+                      ? { detachedFrom: { threadId } }
+                      : {}),
                   },
                 }),
               );

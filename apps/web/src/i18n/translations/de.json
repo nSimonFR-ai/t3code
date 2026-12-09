@@ -23122,5 +23122,7 @@
   "288dbe4b9375018f": "Hol ihn auf die oberste Ebene, um ihn selbst zu steuern: Er meldet nichts mehr und stoppt nicht mehr mit seinem übergeordneten Thread.",
   "a2f164cc4aa44609": "Du kannst ihn auf die oberste Ebene holen, sobald seine aktuelle Arbeit fertig ist und beim übergeordneten Thread angekommen ist.",
   "41400da8e25200a4": "Herauslösen",
-  "c9d36d4a900d544d": "Weiter melden"
+  "c9d36d4a900d544d": "Weiter melden",
+  "f93d4a28971c294e": "Zurück unter den übergeordneten Thread",
+  "9f849f77a278b258": "Thread konnte nicht zurückverschoben werden"
 }

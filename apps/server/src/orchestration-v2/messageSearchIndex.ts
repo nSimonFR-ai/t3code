@@ -250,7 +250,7 @@ export const recreateMessageSearchTriggers = Effect.fn("MessageSearchIndex.recre
   },
 );
 
-/** Indexes a thread's messages that `indexedMessageCondition` skipped while it was a subagent. */
+/** Re-indexes a thread's messages after its lineage changed: search skips subagent threads. */
 export const indexThreadMessages = Effect.fn("MessageSearchIndex.indexThread")(function* (
   sql: SqlClient.SqlClient,
   threadId: string,

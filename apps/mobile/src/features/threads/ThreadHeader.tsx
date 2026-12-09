@@ -36,6 +36,8 @@ export function ThreadHeader(props: {
   readonly onOpenFilesInspector: () => void;
   /** Present only on a delegated child the user may pop out. */
   readonly onPopOut?: () => void;
+  /** Present only on a popped-out thread the user may put back under its parent. */
+  readonly onPopIn?: () => void;
 }) {
   const gt = useGT();
   const m = useMessages();
@@ -89,6 +91,16 @@ export function ThreadHeader(props: {
       overflowOnly: true,
       separateBackground: false,
       onPress: props.onPopOut,
+    });
+  }
+  if (props.onPopIn) {
+    actions.push({
+      accessibilityLabel: gt`Pop back in to its parent`,
+      icon: "arrow.uturn.backward",
+      subtitle: gt`Report to the thread it came from again`,
+      overflowOnly: true,
+      separateBackground: false,
+      onPress: props.onPopIn,
     });
   }
   const menus = [gitMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu !== null);

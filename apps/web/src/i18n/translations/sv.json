@@ -22896,5 +22896,7 @@
   "288dbe4b9375018f": "Flytta upp den till toppnivå för att styra den själv: den slutar rapportera och stoppas inte längre med sin överordnade tråd.",
   "a2f164cc4aa44609": "Du kan flytta upp den när dess pågående arbete är klart och har nått den överordnade tråden.",
   "41400da8e25200a4": "Flytta upp",
-  "c9d36d4a900d544d": "Fortsätt rapportera"
+  "c9d36d4a900d544d": "Fortsätt rapportera",
+  "f93d4a28971c294e": "Flytta tillbaka under överordnad tråd",
+  "9f849f77a278b258": "Kunde inte flytta tillbaka tråden"
 }

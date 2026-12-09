@@ -23158,5 +23158,7 @@
   "288dbe4b9375018f": "Déplacez-le au premier niveau pour le piloter vous-même : il ne remonte plus ses réponses et ne s’arrête plus avec son parent.",
   "a2f164cc4aa44609": "Vous pourrez le déplacer au premier niveau une fois son travail en cours terminé et remonté à son parent.",
   "41400da8e25200a4": "Déplacer",
-  "c9d36d4a900d544d": "Continuer à remonter"
+  "c9d36d4a900d544d": "Continuer à remonter",
+  "f93d4a28971c294e": "Remettre sous son fil parent",
+  "9f849f77a278b258": "Impossible de remettre le fil sous son parent"
 }

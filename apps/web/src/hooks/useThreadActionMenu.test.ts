@@ -157,6 +157,7 @@ vi.mock("./useSettings", () => ({
 vi.mock("./useThreadActions", () => ({
   canTurnThreadIntoProject: () => false,
   usePopOutThread: () => async () => AsyncResult.success(undefined),
+  usePopInThread: () => async () => AsyncResult.success(undefined),
   useThreadActions: () =>
     Object.fromEntries(
       [

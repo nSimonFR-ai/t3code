@@ -1,6 +1,7 @@
 import {
   isDelegatedChildThread,
   isDelegatedTaskReported,
+  isPoppedOutChildThread,
   isLiveSubagentShell,
   isOrchestrationV2WorkActive,
   type OrchestrationV2Subagent,
@@ -290,4 +291,20 @@ export function threadPopOutAvailability(
     )
     ? "blocked"
     : "available";
+}
+
+/** Whether a popped-out child can go back under the thread it left: once it is idle. */
+export function threadPopInAvailability(
+  thread: Pick<
+    OrchestrationV2ThreadShell,
+    | "lineage"
+    | "creationSource"
+    | "activityRunStatus"
+    | "status"
+    | "pendingRuntimeRequest"
+    | "pendingBackgroundTasks"
+  >,
+): ThreadPopOutAvailability {
+  if (!isPoppedOutChildThread(thread)) return "unsupported";
+  return isLiveSubagentShell(thread) ? "blocked" : "available";
 }
