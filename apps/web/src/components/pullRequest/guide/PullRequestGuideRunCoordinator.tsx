@@ -5,6 +5,7 @@ import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
 import { AsyncResult, type AtomRegistry } from "effect/reactivity";
 
 import { getClientSettings } from "~/hooks/useSettings";
+import { getSoundWhileLocked } from "~/soundWhileLocked";
 import { observedPullRequestTitle, pullRequestEnvironment } from "~/state/pullRequests";
 import {
   hasDesktopNotifications,
@@ -115,7 +116,7 @@ function watchGuideRun(
       void playNotificationSound(
         failure === null ? "completion" : "input",
         () => hasNotificationSound(getClientSettings().notificationMode),
-        () => getClientSettings().notificationSoundWhileLocked,
+        getSoundWhileLocked,
       );
     }
     if (looking) {

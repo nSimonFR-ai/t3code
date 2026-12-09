@@ -56,6 +56,7 @@ import { ProviderModelPicker } from "../chat/ProviderModelPicker";
 import { TraitsPicker } from "../chat/TraitsPicker";
 import { isElectron } from "../../env";
 import { hasNotificationSound } from "../../threadNotifications";
+import { useSoundWhileLocked } from "../../soundWhileLocked";
 import { buildHostedChannelSelectionUrl, type HostedAppChannel } from "../../hostedPairing";
 import {
   readAppearanceModePreference,
@@ -503,6 +504,7 @@ export function useSettingsRestore(onRestored?: () => void) {
   } = useTheme();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
+  const [soundWhileLocked, setSoundWhileLocked] = useSoundWhileLocked();
 
   const isTextGenerationModelDirty = !Equal.equals(
     settings.textGenerationModelSelection ?? null,
@@ -549,10 +551,7 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.inAppNotificationsEnabled !== DEFAULT_UNIFIED_SETTINGS.inAppNotificationsEnabled
       ? [gt`In-app notifications`]
       : []),
-    ...(settings.notificationSoundWhileLocked !==
-    DEFAULT_UNIFIED_SETTINGS.notificationSoundWhileLocked
-      ? [gt`Sound while the screen is locked`]
-      : []),
+    ...(!soundWhileLocked ? [gt`Sound while the screen is locked`] : []),
     ...(settings.sidebarProjectGroupingMode !== DEFAULT_UNIFIED_SETTINGS.sidebarProjectGroupingMode
       ? [gt`Project Grouping`]
       : []),
@@ -728,6 +727,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       notifyThemeRestoreFailure();
       return;
     }
+    setSoundWhileLocked(true);
     updateSettings({
       appearanceContrast: DEFAULT_UNIFIED_SETTINGS.appearanceContrast,
       diffColorScheme: DEFAULT_UNIFIED_SETTINGS.diffColorScheme,
@@ -739,7 +739,6 @@ export function useSettingsRestore(onRestored?: () => void) {
       timestampFormat: DEFAULT_UNIFIED_SETTINGS.timestampFormat,
       notificationMode: DEFAULT_UNIFIED_SETTINGS.notificationMode,
       inAppNotificationsEnabled: DEFAULT_UNIFIED_SETTINGS.inAppNotificationsEnabled,
-      notificationSoundWhileLocked: DEFAULT_UNIFIED_SETTINGS.notificationSoundWhileLocked,
       wordWrap: DEFAULT_UNIFIED_SETTINGS.wordWrap,
       persistComposerContextStrip: DEFAULT_UNIFIED_SETTINGS.persistComposerContextStrip,
       diffFilesCollapsed: DEFAULT_UNIFIED_SETTINGS.diffFilesCollapsed,
@@ -878,6 +877,7 @@ export function GeneralSettingsPanel() {
   const setting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
+  const [soundWhileLocked, setSoundWhileLocked] = useSoundWhileLocked();
   const lastEnabledProjectGroupingMode = useRef<SidebarProjectGroupingMode>(
     readLastEnabledProjectGroupingMode(),
   );
@@ -895,10 +895,8 @@ export function GeneralSettingsPanel() {
             description={<T>Play thread notification sounds while this computer is locked.</T>}
             control={
               <Switch
-                checked={settings.notificationSoundWhileLocked}
-                onCheckedChange={(checked) =>
-                  updateSettings({ notificationSoundWhileLocked: checked })
-                }
+                checked={soundWhileLocked}
+                onCheckedChange={setSoundWhileLocked}
                 aria-label={gt`Sound while the screen is locked`}
               />
             }

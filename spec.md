@@ -11,10 +11,10 @@ The fork used to carry the Issues stack (pingdotgg/t3code#19576). Upstream ships
 ## 1. Sound while the screen is locked
 
 - R1.1 Settings → Notifications MUST offer "Sound while the screen is locked", on by default. Turned off, the desktop app MUST NOT play a thread notification sound while the OS session is locked (on macOS, including a display asleep behind a password). Desktop notifications and the badge are unchanged.
-- R1.2 The check MUST live in the web client only: the Mac app is upstream's with the fork's server and client swapped in (§4), so a change to Electron's main or preload process would not ship.
+- R1.2 The check AND the preference MUST live in the web client only: the Mac app is upstream's with the fork's server and client swapped in (§4), so a change to Electron's main or preload process would not ship. The preference therefore MUST NOT be a `ClientSettings` key: upstream's main process validates `ClientSettings` against its own schema and drops a key it doesn't know, so the toggle reverted at every restart (found 2026-12-09). It is stored in the renderer's `localStorage`.
 - R1.3 Where the lock can't be watched (a browser without the idle-detection permission), sounds MUST still play. The client MUST NOT prompt for that permission. The row shows only in the desktop app, with a sound mode selected.
 
-Where: `notificationSoundWhileLocked` in `packages/contracts/src/settings.ts`, `isScreenLocked` in `apps/web/src/threadNotifications.ts` (Chromium's `IdleDetector`), the row in `components/settings/SettingsPanels.tsx`. Check: the "while the screen is locked" tests in `threadNotifications.test.ts`. Upstream: proposed in pingdotgg/t3code discussion #40771 (branch `feat/quiet-sound-when-locked`); drop this section if upstream ships it.
+Where: `getSoundWhileLocked` / `useSoundWhileLocked` in `apps/web/src/soundWhileLocked.ts` (`localStorage` key `t3code:fork:sound-while-locked:v1`), `isScreenLocked` in `apps/web/src/threadNotifications.ts` (Chromium's `IdleDetector`), the row in `components/settings/SettingsPanels.tsx`. Check: the "while the screen is locked" tests in `threadNotifications.test.ts`. Check: `soundWhileLocked.test.ts`. Upstream: proposed in pingdotgg/t3code discussion #40771 (branch `feat/quiet-sound-when-locked`, which keeps it a `ClientSettings` key: fine in a full upstream build); drop this section if upstream ships it.
 
 ## 2. Claude artifact watchers
 

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { getClientSettings, subscribeClientSettings } from "../hooks/useSettings";
+import { getSoundWhileLocked } from "../soundWhileLocked";
 import { isWindowsPlatform } from "../lib/utils";
 import { environmentSummaries } from "../state/presentation";
 import { environmentShell } from "../state/shell";
@@ -186,7 +187,7 @@ export function startThreadNotifications(
       void playNotificationSound(
         kind,
         () => hasNotificationSound(getClientSettings().notificationMode),
-        () => getClientSettings().notificationSoundWhileLocked,
+        getSoundWhileLocked,
       );
     }
     if (
