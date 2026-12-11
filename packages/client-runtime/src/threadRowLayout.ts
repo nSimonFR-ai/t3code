@@ -19,6 +19,8 @@ export const SIDEBAR_ROW_ITEMS = [
     label: msg({ context: "the AI provider running a thread, shown as its logo" })`Provider`,
   },
   { id: "subagents", label: msg("Running subagents") },
+  // Fork-only: the thread it was forked or popped out of. Hidden by default.
+  { id: "parent", label: msg("Parent thread") },
   // A thread's status, such as Working or Done, shows in the time's place.
   {
     id: "time",
@@ -88,7 +90,7 @@ const DEFAULT_STORED_LAYOUT: DefaultStoredLayout = {
     "issues",
     "agents",
   ],
-  hidden: ["branch:wide"],
+  hidden: ["branch:wide", "parent"],
 };
 
 const ITEM_IDS = new Set<string>(SIDEBAR_ROW_ITEMS.map((item) => item.id));
@@ -108,7 +110,7 @@ export const MOBILE_DEFAULT_STORED_LAYOUT: DefaultStoredLayout = {
   top: ["projectIcon", "title:wrap", "time"],
   middle: [],
   bottom: ["environment:wide", "spacer", "pullRequest", "agents"],
-  hidden: ["projectName", "branch:wide", "terminals", "subagents", "issues"],
+  hidden: ["projectName", "branch:wide", "terminals", "subagents", "issues", "parent"],
   keep: ["middle", "bottom"],
 };
 

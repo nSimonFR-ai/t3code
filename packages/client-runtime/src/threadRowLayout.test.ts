@@ -35,6 +35,15 @@ describe("stored thread row layouts", () => {
     expect(layout.keepLines).toEqual([]);
     expect(resolveSidebarRowLayout(storedSidebarRowLayout(layout))).toEqual(layout);
   });
+
+  it.each([
+    { name: "web", defaults: undefined },
+    { name: "mobile", defaults: MOBILE_DEFAULT_STORED_LAYOUT },
+  ])("keeps the parent item hidden until someone moves it ($name)", ({ defaults }) => {
+    const layout = resolveSidebarRowLayout({}, defaults);
+    expect(ids(layout.hidden)).toContain("parent");
+    expect(storedSidebarRowLayout(layout, defaults)).toEqual({});
+  });
 });
 
 // Mulberry32: seeded, so a failure reproduces from its iteration.

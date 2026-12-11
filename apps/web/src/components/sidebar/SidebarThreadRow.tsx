@@ -1,4 +1,5 @@
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
+import { useQuietThreadShell } from "~/state/entities";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
@@ -50,6 +51,7 @@ import {
   CircleDashedIcon,
   CircleDotDashedIcon,
   ClockIcon,
+  CornerUpLeftIcon,
   FolderGit2Icon,
   GitBranchIcon,
   MessageCircleQuestionIcon,
@@ -818,6 +820,14 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   } = props;
   const threadRef = scopeThreadRef(thread.environmentId, thread.id);
   const threadKey = scopedThreadKey(threadRef);
+  // Fork-only "parent" item: the thread this one was forked or popped out of. Subscribed only
+  // while the item is on a visible line, so hidden rows pay nothing.
+  const parentThreadId = thread.lineage.parentThreadId ?? thread.lineage.detachedFrom?.threadId;
+  const parentShell = useQuietThreadShell(
+    parentThreadId !== undefined && !props.layout.hidden.some((token) => token.id === "parent")
+      ? scopeThreadRef(thread.environmentId, parentThreadId)
+      : null,
+  );
   const canOperateThread = useEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope);
   const canTriageThread = !useEnvironmentScopeDenied(
     thread.environmentId,
@@ -1605,6 +1615,18 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return runningTerminalIds.length > 0 ? terminalStatusIcon : null;
       case "subagents":
         return subagentsBadge;
+      case "parent":
+        return parentShell ? (
+          <span
+            className={cn(
+              "flex items-center gap-1.5 text-secondary-label text-xs",
+              sidebarRowItemFlexClassName(token, titleStretches),
+            )}
+          >
+            <CornerUpLeftIcon aria-hidden className="size-3 shrink-0 text-icon-muted" />
+            <span className="min-w-0 truncate">{parentShell.title}</span>
+          </span>
+        ) : null;
       case "pullRequest":
         return prBadge;
       case "issues":

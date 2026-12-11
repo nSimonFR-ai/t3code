@@ -59,6 +59,8 @@ export function usePopOutHintBannerItem(input: {
   return {
     id: "pop-out-hint",
     variant: "info",
+    // In a narrow composer the default layout pushed Pop out and the close button to a second row.
+    layout: "inline",
     icon: <SquareArrowOutUpRightIcon />,
     title: resolve(msg`Replies here are reported to ${{ parent }}`),
     description:

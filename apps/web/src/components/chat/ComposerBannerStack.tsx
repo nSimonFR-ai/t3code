@@ -17,6 +17,11 @@ export interface ComposerBannerStackItem {
   readonly id: string;
   readonly variant: ComposerBannerVariant;
   readonly group?: ComposerBannerGroup;
+  /**
+   * "wrap-actions" (default) drops the actions to a second row when title and actions do not fit;
+   * "inline" keeps them on the title's row and truncates the title instead.
+   */
+  readonly layout?: "wrap-actions" | "inline";
   readonly icon: ReactNode;
   readonly title: ReactNode;
   readonly description?: ReactNode;
@@ -181,7 +186,7 @@ function NoticeCard({
       density="comfortable"
       data-chat-composer-collapsed-controls="true"
     >
-      <ComposerBanner.Row layout="wrap-actions">
+      <ComposerBanner.Row layout={item.layout ?? "wrap-actions"}>
         <ComposerBanner.Icon className="h-(--composer-banner-icon-column) self-start">
           {item.icon}
         </ComposerBanner.Icon>

@@ -398,6 +398,7 @@ export function renderThreadRowToken(
     case "spacer":
       return <View layout={FLEX_GROW_LAYOUT} />;
     case "terminals":
+    case "parent":
       return null;
   }
 }
