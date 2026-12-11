@@ -40,7 +40,7 @@ Where: cherry-picked from pingdotgg/t3code#34236 (`thread.detach`, `thread.detac
 ## 5. Sidebar "Parent thread" item, one-row pop-out hint
 
 - R5.1 Settings → Appearance → Sidebar thread rows MUST offer a "Parent thread" item: the title of the thread this one was forked from (`lineage.parentThreadId`) or popped out of (`lineage.detachedFrom`). It is hidden by default, so no sidebar changes until someone places it. It is a new item id in the stored `sidebarRowLayout` (a list of strings, which upstream's main process accepts); mobile lists it but draws nothing.
-- R5.2 The pop-out composer hint (R4.2) MUST keep Pop out and the close button on the title's row, truncating the title in a narrow composer, instead of dropping them to a second row.
+- R5.2 The pop-out composer hint (R4.2) MUST keep Pop out and the close button on the title's row, truncating the title in a narrow composer, instead of dropping them to a second row, and MUST show at most one details button: the explanation is part of the title text, not a separate description.
 
 Where: `parent` in `packages/client-runtime/src/threadRowLayout.ts`, rendered by `SidebarThreadRow.tsx` (subscribes to the parent shell only while the item is on a visible line); `layout: "inline"` on `ComposerBannerStackItem` in `ComposerBannerStack.tsx`, set by `ComposerPopOutHint.tsx`. Check: "keeps the parent item hidden" in `threadRowLayout.test.ts`.
 

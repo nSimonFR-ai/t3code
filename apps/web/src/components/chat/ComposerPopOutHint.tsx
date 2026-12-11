@@ -62,15 +62,24 @@ export function usePopOutHintBannerItem(input: {
     // In a narrow composer the default layout pushed Pop out and the close button to a second row.
     layout: "inline",
     icon: <SquareArrowOutUpRightIcon />,
-    title: resolve(msg`Replies here are reported to ${{ parent }}`),
-    description:
-      availability === "available"
-        ? resolve(
-            msg(
-              "Pop it out to drive it yourself: it stops reporting and stopping with its parent.",
-            ),
-          )
-        : resolve(msg("You can pop it out once its current work finishes and reaches its parent.")),
+    // One text, so a narrow composer shows a single details button instead of one per part.
+    title: (
+      <>
+        {resolve(msg`Replies here are reported to ${{ parent }}`)}
+        <span className="font-normal text-muted-foreground">
+          {" · "}
+          {availability === "available"
+            ? resolve(
+                msg(
+                  "Pop it out to drive it yourself: it stops reporting and stopping with its parent.",
+                ),
+              )
+            : resolve(
+                msg("You can pop it out once its current work finishes and reaches its parent."),
+              )}
+        </span>
+      </>
+    ),
     ...(availability === "available"
       ? {
           actions: (
