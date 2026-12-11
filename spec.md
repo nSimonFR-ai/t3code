@@ -37,14 +37,21 @@ Where: `IssueTrackerCredentialProject` and `issueTrackerProjectSecretName` in `a
 
 Where: cherry-picked from pingdotgg/t3code#34236 (`thread.detach`, `thread.detached`, `dispatchThreadDetach` in `Orchestrator.ts`, `stopDelegatedTasks` in `ThreadManagementService.ts`), plus the fork-only hint `usePopOutHintBannerItem` in `apps/web/src/components/chat/ComposerPopOutHint.tsx`. Check: the pop-out cases in `DelegatedCompletionDelivery.test.ts`, `ThreadStop.test.ts`, `core.test.ts`. The new `thread.detached` event is skipped by clients without it (e.g. the App Store app) until they reload. Pop-in: `thread.reattach`, `thread.reattached`, `dispatchThreadReattach`; it takes the child's message intake lock, then the parent's, so no message reads the old lineage and records its follow-up after it. Upstream: drop R4.1 once #34236 ships in a stable release; propose R4.2 and R4.3 there.
 
-## 5. Build and release
+## 5. Sidebar "Parent thread" item, one-row pop-out hint
 
-- R5.1 Builds MUST bake in T3 Connect's public configuration: `T3CODE_RELAY_URL`, `T3CODE_CLERK_PUBLISHABLE_KEY`, `T3CODE_CLERK_JWT_TEMPLATE`, `T3CODE_CLERK_CLI_OAUTH_CLIENT_ID`. Without them, Connect is silently off.
-- R5.2 The branch MUST keep the fork's `.github/workflows`. The bot token can't push workflow changes.
-- R5.3 `apps/desktop`, `apps/server`, `apps/web` and `packages/contracts` MUST be stamped with the upstream version.
-- R5.4 Mac app: the official app with `app.asar`'s `apps/server/dist` replaced, the same unpacked files, `server-compile-cache` removed, the asar integrity hash updated, `app-update.yml` removed, and an ad-hoc signature. It MUST NOT update itself back to the official build.
-- R5.5 linux-arm64: the official archive with `t3` and `client/` replaced.
-- R5.6 The fork MUST NOT add database migrations: a database it writes stays readable by upstream's build of the same version.
+- R5.1 Settings → Appearance → Sidebar thread rows MUST offer a "Parent thread" item: the title of the thread this one was forked from (`lineage.parentThreadId`) or popped out of (`lineage.detachedFrom`). It is hidden by default, so no sidebar changes until someone places it. It is a new item id in the stored `sidebarRowLayout` (a list of strings, which upstream's main process accepts); mobile lists it but draws nothing.
+- R5.2 The pop-out composer hint (R4.2) MUST keep Pop out and the close button on the title's row, truncating the title in a narrow composer, instead of dropping them to a second row.
+
+Where: `parent` in `packages/client-runtime/src/threadRowLayout.ts`, rendered by `SidebarThreadRow.tsx` (subscribes to the parent shell only while the item is on a visible line); `layout: "inline"` on `ComposerBannerStackItem` in `ComposerBannerStack.tsx`, set by `ComposerPopOutHint.tsx`. Check: "keeps the parent item hidden" in `threadRowLayout.test.ts`.
+
+## 6. Build and release
+
+- R6.1 Builds MUST bake in T3 Connect's public configuration: `T3CODE_RELAY_URL`, `T3CODE_CLERK_PUBLISHABLE_KEY`, `T3CODE_CLERK_JWT_TEMPLATE`, `T3CODE_CLERK_CLI_OAUTH_CLIENT_ID`. Without them, Connect is silently off.
+- R6.2 The branch MUST keep the fork's `.github/workflows`. The bot token can't push workflow changes.
+- R6.3 `apps/desktop`, `apps/server`, `apps/web` and `packages/contracts` MUST be stamped with the upstream version.
+- R6.4 Mac app: the official app with `app.asar`'s `apps/server/dist` replaced, the same unpacked files, `server-compile-cache` removed, the asar integrity hash updated, `app-update.yml` removed, and an ad-hoc signature. It MUST NOT update itself back to the official build.
+- R6.5 linux-arm64: the official archive with `t3` and `client/` replaced.
+- R6.6 The fork MUST NOT add database migrations: a database it writes stays readable by upstream's build of the same version.
 
 Built by `.github/workflows/t3code-fork-release.yml` and `scripts/t3code-fork/` in nSimonFR/nic-os.
 
