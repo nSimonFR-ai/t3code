@@ -124,7 +124,7 @@ export function useThreadActionMenu(input: {
     markThreadUnread,
     turnThreadIntoProject,
   } = useThreadActions();
-  const popOutThread = usePopOutThread();
+  const popOutDelegatedThread = usePopOutThread();
   const popInThread = usePopInThread();
   const loadPopOutParent = useAtomQueryRunner(orchestrationEnvironment.popOutParent);
   const setThreadGroups = useSetThreadGroups();
@@ -355,7 +355,9 @@ export function useThreadActionMenu(input: {
           openThreadHandoffDialog(threadRef);
           return;
         case "pop-out":
-          await reportFailure(m(msg("Failed to pop out thread")), () => popOutThread(threadRef));
+          await reportFailure(m(msg("Failed to pop out thread")), () =>
+            popOutDelegatedThread(threadRef),
+          );
           return;
         case "pop-in":
           await reportFailure(m(msg("Failed to pop thread back in")), () => popInThread(threadRef));

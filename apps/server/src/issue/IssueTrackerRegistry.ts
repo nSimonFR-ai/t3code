@@ -30,9 +30,8 @@ export function withProjectCredentials(
       const first = args[0] as { readonly cwd?: unknown } | null | undefined;
       const cwd = typeof first === "object" && first !== null ? first.cwd : undefined;
       if (typeof cwd !== "string" || !Effect.isEffect(result)) return result;
-      // Every tracker method fails with IssueTrackerError; this only adds a service.
       return Effect.provideService(
-        // @effect-diagnostics-next-line anyUnknownInErrorContext:off unsafeEffectTypeAssertion:off
+        // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context, effecttsgo/unsafe-effect-type-assertion -- every tracker method fails with IssueTrackerError; this only adds a service
         result as Effect.Effect<unknown, IssueTrackerError>,
         IssueTrackerHostLive.IssueTrackerCredentialProject,
         cwd,
