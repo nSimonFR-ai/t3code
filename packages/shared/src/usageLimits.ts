@@ -326,14 +326,38 @@ export interface LimitAccount {
   readonly limits: ServerProviderUsageLimits;
 }
 
+/**
+ * nic-os fork: the provider instance an HTTP quota account reports for, when that instance
+ * cannot read its own limits (Codex routed through a gateway). Its windows then fill that
+ * provider's bars instead of a text-only quota list.
+ */
+function quotaAccountProvider(
+  providers: readonly ServerProvider[],
+  account: { readonly providerInstanceId?: string | undefined },
+): ServerProvider | undefined {
+  if (!account.providerInstanceId) return undefined;
+  const provider = providers.find(
+    (candidate) => candidate.enabled && candidate.instanceId === account.providerInstanceId,
+  );
+  return provider && (!provider.usageLimits || limitsNotice(provider.usageLimits) !== null)
+    ? provider
+    : undefined;
+}
+
 export function collectHttpQuotaSources(presentations: Parameters<typeof collectLimitAccounts>[0]) {
   const sources = new Map<
     string,
     { source: UsageLimitSourceSnapshot; environmentLabels: Set<string> }
   >();
   for (const [environmentId, presentation] of presentations) {
-    for (const source of presentation.serverConfig?.usageLimitSources ?? []) {
-      if (source.kind !== "http" || !source.quotaAccounts?.length) continue;
+    for (const reported of presentation.serverConfig?.usageLimitSources ?? []) {
+      if (reported.kind !== "http" || !reported.quotaAccounts?.length) continue;
+      const providers = presentation.serverConfig?.providers ?? [];
+      const unplaced = reported.quotaAccounts.filter(
+        (account) => !quotaAccountProvider(providers, account),
+      );
+      if (unplaced.length === 0) continue;
+      const source = { ...reported, quotaAccounts: unplaced };
       const key = hubIdentity(environmentId, source);
       const seen = sources.get(key);
       const environmentLabels = seen?.environmentLabels ?? new Set<string>();
@@ -479,6 +503,32 @@ export function collectLimitAccounts(presentations: LimitPresentations): readonl
               }
             : null,
           limits: account.usageLimits,
+        });
+      }
+    }
+  }
+  for (const [environmentId, presentation] of presentations) {
+    const providers = presentation.serverConfig?.providers ?? [];
+    for (const source of presentation.serverConfig?.usageLimitSources ?? []) {
+      if (source.kind !== "http") continue;
+      const sourceLabel = labelEnvironment
+        ? `${presentation.entry.target.label} · ${source.label}`
+        : source.label;
+      for (const account of source.quotaAccounts ?? []) {
+        const provider = quotaAccountProvider(providers, account);
+        if (!provider || account.windows.length === 0) continue;
+        const key = `${hubIdentity(environmentId, source)}:${account.id}`;
+        merge(key, {
+          key,
+          driver: provider.driver,
+          displayName: account.label,
+          email: undefined,
+          plan: undefined,
+          accentColor: provider.accentColor,
+          environments: [],
+          sourceLabel,
+          redeem: null,
+          limits: { checkedAt: source.checkedAt, windows: account.windows },
         });
       }
     }

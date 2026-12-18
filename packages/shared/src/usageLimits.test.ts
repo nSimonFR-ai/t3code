@@ -619,6 +619,68 @@ describe("pools", () => {
     expect(sources.at(-1)?.quotaAccounts?.[0]?.label).toBe("2026-09-03T11:30:00.000Z");
   });
 
+  describe("an HTTP quota account naming a provider instance (nic-os fork)", () => {
+    const gate = {
+      ...source,
+      kind: "http" as const,
+      label: "Gateway",
+      endpoint: "http://100.64.0.1:4001/v0/quota",
+      accounts: [],
+      quotaAccounts: [
+        {
+          id: "codex:codex",
+          label: "ChatGPT plus",
+          providerInstanceId: ProviderInstanceId.make("codex"),
+          windows: [window],
+        },
+      ],
+    };
+    const input = (codex: ServerProvider) =>
+      new Map([
+        [
+          EnvironmentId.make("env-a"),
+          { ...laptop, serverConfig: { providers: [codex], usageLimitSources: [gate] } },
+        ],
+      ]);
+
+    it("fills that provider's bars when it cannot read its own limits", () => {
+      const presentations = input(
+        provider({
+          usageLimits: { checkedAt, windows: [], unavailable: { reason: "unsupported" } },
+        }),
+      );
+      const accounts = collectLimitAccounts(presentations);
+      expect(accounts).toHaveLength(1);
+      expect(accounts[0]).toMatchObject({
+        driver: "codex",
+        displayName: "ChatGPT plus",
+        sourceLabel: "Gateway",
+        limits: { windows: [window] },
+      });
+      expect(collectHttpQuotaSources(presentations)).toEqual([]);
+      const [pool] = collectLimitPools(accounts, now);
+      expect(pool?.driver).toBe("codex");
+      expect(pool?.windows.map((poolWindow) => poolWindow.remainingPercent)).toEqual([60]);
+    });
+
+    it("stays a quota list when the provider reads its own limits", () => {
+      const presentations = input(provider({ usageLimits: { checkedAt, windows: [window] } }));
+      expect(collectLimitAccounts(presentations)).toHaveLength(1);
+      expect(collectHttpQuotaSources(presentations)).toHaveLength(1);
+    });
+
+    it("stays a quota list when no enabled instance has that id", () => {
+      const presentations = input(
+        provider({
+          enabled: false,
+          usageLimits: { checkedAt, windows: [], unavailable: { reason: "unsupported" } },
+        }),
+      );
+      expect(collectLimitAccounts(presentations)).toEqual([]);
+      expect(collectHttpQuotaSources(presentations)).toHaveLength(1);
+    });
+  });
+
   it("names a failed account of a hub shared by two environments once", () => {
     const hub = {
       ...source,

@@ -44,6 +44,15 @@ Where: cherry-picked from pingdotgg/t3code#34236 (`thread.detach`, `thread.detac
 
 Where: `parent` in `packages/client-runtime/src/threadRowLayout.ts`, rendered by `SidebarThreadRow.tsx` (subscribes to the parent shell only while the item is on a visible line); `layout: "inline"` on `ComposerBannerStackItem` in `ComposerBannerStack.tsx`, set by `ComposerPopOutHint.tsx`. Check: "keeps the parent item hidden" in `threadRowLayout.test.ts`.
 
+## 7. Gateway quota as provider bars
+
+- R7.1 An HTTP usage-limit source account (`HttpQuotaResponse` v1) that names a `providerInstanceId` MUST fill that provider's limit bars on the Usage page, like a native read, when the instance is enabled and can't read its own limits (Codex routed through a gateway reports `unsupported`). It then leaves the source's text-only quota list; a source with no account left shows no list.
+- R7.2 When the instance reads its own limits, or no enabled instance has that id, the account stays in the text list as upstream shows it. No server or contract change: a server and its source behave as upstream.
+
+Why: nic-os routes Codex through tiny-llm-gate (Aperture logs every request), so T3 hides Codex's own limits; the gate's `GET /v0/quota` reports them for the `codex` instance.
+
+Where: `quotaAccountProvider` in `packages/shared/src/usageLimits.ts`, used by `collectLimitAccounts` and `collectHttpQuotaSources`. Check: "an HTTP quota account naming a provider instance" in `usageLimits.test.ts`. Upstream: candidate PR (HTTP quota sources are a text list there too); drop this section if upstream draws them as bars.
+
 ## 6. Build and release
 
 - R6.1 Builds MUST bake in T3 Connect's public configuration: `T3CODE_RELAY_URL`, `T3CODE_CLERK_PUBLISHABLE_KEY`, `T3CODE_CLERK_JWT_TEMPLATE`, `T3CODE_CLERK_CLI_OAUTH_CLIENT_ID`. Without them, Connect is silently off.
