@@ -530,31 +530,28 @@ it.effect("allows an agent to pop out only its own child", () => {
     expect(dispatched).toMatchObject([{ type: "thread.detach", threadId: otherThreadId }]);
   }).pipe(
     Effect.provide(
-      layerThreadToolkit.pipe(
-        Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
-        Layer.provide(NodeCrypto.layer),
-        Layer.provide(
-          Layer.mock(ThreadManagement.ThreadManagementService)({
-            getThreadShell: (id) => Effect.succeed(McpToolAccessTestkit.liveThreadShell(id)),
-            getProjectThreadRecords: ({ threadId: id }) => {
-              const shell = McpToolAccessTestkit.liveThreadShell(id);
-              return Effect.succeed(
-                McpToolAccessTestkit.idleThreadProjection({
-                  ...shell,
-                  lineage: {
-                    ...shell.lineage,
-                    parentThreadId: id === ThreadId.make("mcp-core-child") ? threadId : null,
-                  },
-                }),
-              );
-            },
-            dispatch: (command) => {
-              dispatched.push(command);
-              return Effect.succeed({ sequence: 1 } as never);
-            },
-          }),
-        ),
-      ),
+      layerThreadServer({
+        // The real service, with the lineage and dispatch these cases need.
+        wrapThreads: () => ({
+          getThreadShell: (id) => Effect.succeed(McpToolAccessTestkit.liveThreadShell(id)),
+          getProjectThreadRecords: ({ threadId: id }) => {
+            const shell = McpToolAccessTestkit.liveThreadShell(id);
+            return Effect.succeed(
+              McpToolAccessTestkit.idleThreadProjection({
+                ...shell,
+                lineage: {
+                  ...shell.lineage,
+                  parentThreadId: id === ThreadId.make("mcp-core-child") ? threadId : null,
+                },
+              }),
+            );
+          },
+          dispatch: (command) => {
+            dispatched.push(command);
+            return Effect.succeed({ sequence: 1 } as never);
+          },
+        }),
+      }),
     ),
   );
 });
@@ -584,34 +581,29 @@ it.effect("allows an agent to pop back in only a child it popped out", () => {
     expect(dispatched).toMatchObject([{ type: "thread.reattach", threadId: otherThreadId }]);
   }).pipe(
     Effect.provide(
-      layerThreadToolkit.pipe(
-        Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
-        Layer.provide(NodeCrypto.layer),
-        Layer.provide(
-          Layer.mock(ThreadManagement.ThreadManagementService)({
-            getThreadShell: (id) => Effect.succeed(McpToolAccessTestkit.liveThreadShell(id)),
-            getProjectThreadRecords: ({ threadId: id }) => {
-              const shell = McpToolAccessTestkit.liveThreadShell(id);
-              return Effect.succeed(
-                McpToolAccessTestkit.idleThreadProjection({
-                  ...shell,
-                  lineage: {
-                    ...shell.lineage,
-                    parentThreadId: null,
-                    ...(id === ThreadId.make("mcp-core-child")
-                      ? { detachedFrom: { threadId } }
-                      : {}),
-                  },
-                }),
-              );
-            },
-            dispatch: (command) => {
-              dispatched.push(command);
-              return Effect.succeed({ sequence: 1 } as never);
-            },
-          }),
-        ),
-      ),
+      layerThreadServer({
+        // The real service, with the lineage and dispatch these cases need.
+        wrapThreads: () => ({
+          getThreadShell: (id) => Effect.succeed(McpToolAccessTestkit.liveThreadShell(id)),
+          getProjectThreadRecords: ({ threadId: id }) => {
+            const shell = McpToolAccessTestkit.liveThreadShell(id);
+            return Effect.succeed(
+              McpToolAccessTestkit.idleThreadProjection({
+                ...shell,
+                lineage: {
+                  ...shell.lineage,
+                  parentThreadId: null,
+                  ...(id === ThreadId.make("mcp-core-child") ? { detachedFrom: { threadId } } : {}),
+                },
+              }),
+            );
+          },
+          dispatch: (command) => {
+            dispatched.push(command);
+            return Effect.succeed({ sequence: 1 } as never);
+          },
+        }),
+      }),
     ),
   );
 });

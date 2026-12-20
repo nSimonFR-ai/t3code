@@ -12,7 +12,7 @@ import { SquareArrowOutUpRightIcon } from "lucide-react";
 
 import { usePopOutThread } from "../../hooks/useThreadActions";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
-import { m, type MessageResolver } from "../../i18n/messages";
+import type { MessageResolver } from "../../i18n/messages";
 import { Button } from "../ui/button";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
@@ -49,9 +49,10 @@ export function usePopOutHintBannerItem(input: {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: m(msg("Failed to pop out thread")),
+          title: resolve(msg("Failed to pop out thread")),
           description:
-            thrownErrorMessage(squashAtomCommandFailure(result), m) ?? m(msg("An error occurred.")),
+            thrownErrorMessage(squashAtomCommandFailure(result), resolve) ??
+            resolve(msg("An error occurred.")),
         }),
       );
     }

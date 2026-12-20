@@ -3178,7 +3178,7 @@ export default function ChatView(props: ChatViewProps) {
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
   const popOutHintBannerItem = usePopOutHintBannerItem({
     shell: activeThreadShell,
-    parentTitle: parentSubagentThread?.title ?? null,
+    parentTitle: parentSubagentTitle ?? null,
     composerHasText: composerHasPromptText,
     resolve: messages,
   });
