@@ -421,6 +421,27 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
       }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web", host: "192.168.1.50" }))),
     );
 
+    it.effect("caps an issued MCP session at its runtime mode", () =>
+      Effect.gen(function* () {
+        const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+        const accessOf = (runtimeModeCeiling?: "full-access") =>
+          serverAuth
+            .issueSession({
+              subject: "mcp-client",
+              scopes: ["orchestration:read", "orchestration:operate"],
+              ...(runtimeModeCeiling ? { runtimeModeCeiling } : {}),
+            })
+            .pipe(
+              Effect.flatMap(({ token }) =>
+                serverAuth.authenticateMcpClient(makeBearerRequest(token)),
+              ),
+              Effect.map((client) => client.access),
+            );
+        expect(yield* accessOf()).toBe("approval-required");
+        expect(yield* accessOf("full-access")).toBe("full-access");
+      }).pipe(Effect.provide(layerEnvironmentAuth())),
+    );
+
     it.effect("renews a peer link's session while it is used, and no other MCP client's", () =>
       Effect.gen(function* () {
         const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;

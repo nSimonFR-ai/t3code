@@ -53,6 +53,14 @@ Why: nic-os routes Codex through tiny-llm-gate (Aperture logs every request), so
 
 Where: `quotaAccountProvider` in `packages/shared/src/usageLimits.ts`, used by `collectLimitAccounts` and `collectHttpQuotaSources`. Check: "an HTTP quota account naming a provider instance" in `usageLimits.test.ts`. Upstream: candidate PR (HTTP quota sources are a text list there too); drop this section if upstream draws them as bars.
 
+## 8. Runtime mode of a CLI-issued MCP session
+
+- R8.1 `t3 auth session issue --subject mcp-client` MUST take `--runtime-mode <mode>`: the broadest mode threads started with that token may run in. Without it the cap stays `approval-required`, as upstream.
+
+Why: nic-os gives Aperture one long-lived token for `/mcp` (the OAuth flow's last 30 days). Upstream's CLI can't set its cap, so every thread launched through Aperture started supervised, and a Claude thread refuses a mode change while a turn runs.
+
+Where: `runtimeModeFlag` in `apps/server/src/cli/auth.ts`, `issueSession` in `apps/server/src/auth/EnvironmentAuth.ts`. Check: "caps an issued MCP session at its runtime mode" in `EnvironmentAuth.test.ts`. Upstream: candidate PR; drop this section if `session issue` gains such a flag.
+
 ## 6. Build and release
 
 - R6.1 Builds MUST bake in T3 Connect's public configuration: `T3CODE_RELAY_URL`, `T3CODE_CLERK_PUBLISHABLE_KEY`, `T3CODE_CLERK_JWT_TEMPLATE`, `T3CODE_CLERK_CLI_OAUTH_CLIENT_ID`. Without them, Connect is silently off.
