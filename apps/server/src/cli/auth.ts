@@ -3,6 +3,7 @@ import {
   AuthRevokePairingLinkInput,
   AuthSessionId,
   AuthStandardClientScopes,
+  RuntimeMode,
 } from "@t3tools/contracts";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
@@ -290,12 +291,20 @@ const connectDeviceCommand = Command.make("connect-device").pipe(
   ]),
 );
 
+const runtimeModeFlag = Flag.Literals("runtime-mode", RuntimeMode.literals).pipe(
+  Flag.withDescription(
+    "Broadest runtime mode an MCP client session (--subject mcp-client) may start threads in. Without it: approval-required.",
+  ),
+  Flag.optional,
+);
+
 const sessionIssueCommand = Command.make("issue", {
   ...authLocationFlags,
   scopes: authScopesFlag(AuthStandardClientScopes),
   ttl: ttlFlag,
   label: labelFlag,
   subject: subjectFlag,
+  runtimeMode: runtimeModeFlag,
   tokenOnly: tokenOnlyFlag,
   json: jsonFlag,
 }).pipe(
@@ -310,6 +319,9 @@ const sessionIssueCommand = Command.make("issue", {
             ...(Option.isSome(flags.ttl) ? { ttl: flags.ttl.value } : {}),
             ...(Option.isSome(flags.label) ? { label: flags.label.value } : {}),
             ...(Option.isSome(flags.subject) ? { subject: flags.subject.value } : {}),
+            ...(Option.isSome(flags.runtimeMode)
+              ? { runtimeModeCeiling: flags.runtimeMode.value }
+              : {}),
           });
           yield* Console.log(
             formatIssuedSession(issued, {
