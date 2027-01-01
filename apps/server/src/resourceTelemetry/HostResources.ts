@@ -35,6 +35,7 @@ import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import * as Config from "../config.ts";
+import { parseLinuxBatteries, parsePmsetBattery } from "./hostBattery.ts";
 import { macAgentUsage } from "./Model.ts";
 import * as NativeTelemetryClient from "./NativeTelemetryClient.ts";
 import { readWindowsFixedDrivesNative, type WindowsFixedDrive } from "./windowsFixedDrives.ts";
@@ -369,6 +370,7 @@ function heaviestAgents(
 }
 
 const CGROUP_ROOT = "/sys/fs/cgroup";
+const LINUX_POWER_SUPPLIES = "/sys/class/power_supply";
 const MAX_REPORTED_DISKS = 16;
 // Node's default libuv threadpool has 4 workers; cap uncancelable native FS probes at 2 primary
 // (for baseDir + worktreesDir) + 1 optional so stalled mounts never starve pressure checks or `/proc` I/O.
@@ -968,6 +970,31 @@ const make = Effect.fn("makeHostResources")(function* () {
     return yield* Fiber.join(lookup);
   });
 
+  // Read only with a requested snapshot, never on a timer of its own.
+  const readBattery = Effect.gen(function* () {
+    if (platform === "darwin") {
+      const output = yield* spawner
+        .string(
+          ChildProcess.make("/usr/bin/pmset", ["-g", "batt"], {
+            stdin: "ignore",
+            stderr: "ignore",
+          }),
+        )
+        .pipe(
+          Effect.timeout("1 second"),
+          Effect.orElseSucceed(() => ""),
+        );
+      return parsePmsetBattery(output);
+    }
+    if (platform !== "linux") return null;
+    const supplies = yield* fs
+      .readDirectory(LINUX_POWER_SUPPLIES)
+      .pipe(Effect.orElseSucceed((): ReadonlyArray<string> => []));
+    return parseLinuxBatteries(
+      yield* Effect.forEach(supplies, (name) => readFile(`${LINUX_POWER_SUPPLIES}/${name}/uevent`)),
+    );
+  });
+
   const sampleDisks = Effect.gen(function* () {
     const previous = (yield* Ref.get(levels)).disk;
     const primaryStats = yield* Effect.forEach(t3DiskDirs, (dir) => readDiskSpace(dir), {
@@ -1327,7 +1354,9 @@ const make = Effect.fn("makeHostResources")(function* () {
         memoryMax - (memoryCurrent - reclaimable),
       );
     }
-    const { disk, disks } = yield* sampleDisks;
+    const [{ disk, disks }, battery] = yield* Effect.all([sampleDisks, readBattery], {
+      concurrency: "unbounded",
+    });
     return {
       sampledAt: DateTime.toEpochMillis(yield* DateTime.now),
       cpuUtilization,
@@ -1337,6 +1366,7 @@ const make = Effect.fn("makeHostResources")(function* () {
       diskFreeBytes: disk?.free ?? null,
       diskTotalBytes: disk?.total ?? null,
       ...(disks.length > 0 ? { disks } : {}),
+      ...(battery === null ? {} : { battery }),
     };
   });
 

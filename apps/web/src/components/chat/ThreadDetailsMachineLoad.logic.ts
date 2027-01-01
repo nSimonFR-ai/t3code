@@ -1,6 +1,16 @@
-import type { HostDiskSnapshot, HostResourcesSnapshot } from "@t3tools/contracts";
+import type {
+  HostBatterySnapshot,
+  HostDiskSnapshot,
+  HostResourcesSnapshot,
+} from "@t3tools/contracts";
 
 export const percentOf = (fraction: number) => Math.round(Math.max(0, Math.min(1, fraction)) * 100);
+
+/** A low charge only matters while nothing refills it. */
+export function batteryTone(battery: HostBatterySnapshot): "error" | "warning" | null {
+  if (battery.state !== "on-battery") return null;
+  return battery.percent <= 10 ? "error" : battery.percent <= 20 ? "warning" : null;
+}
 
 const percentUsed = (used: number, total: number) => (total > 0 ? percentOf(used / total) : 0);
 

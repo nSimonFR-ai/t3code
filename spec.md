@@ -61,6 +61,13 @@ Why: nic-os gives Aperture one long-lived token for `/mcp` (the OAuth flow's las
 
 Where: `runtimeModeFlag` in `apps/server/src/cli/auth.ts`, `issueSession` in `apps/server/src/auth/EnvironmentAuth.ts`. Check: "caps an issued MCP session at its runtime mode" in `EnvironmentAuth.test.ts`. Upstream: candidate PR; drop this section if `session issue` gains such a flag.
 
+## 9. Battery in the machine load panel
+
+- R9.1 The thread details Machine load panel MUST show a Battery row (charge, a bolt while charging, warning color at 20% and error color at 10% while on battery) for a host with its own battery, and no row otherwise. Peripheral batteries (Linux scope `Device`: controllers, mice) MUST NOT count.
+- R9.2 The server MUST read it only with a requested `HostResourcesSnapshot`, never on its own timer. `battery` is an optional key, so older servers and clients keep working. No setting, no migration, no Electron change (R1.2).
+
+Where: `hostBattery.ts` (`pmset -g batt`, `/sys/class/power_supply/*/uevent`) and `readBattery` in `apps/server/src/resourceTelemetry/HostResources.ts`, `HostBatterySnapshot` in `packages/contracts/src/resourceTelemetry.ts`, the row in `ThreadDetailsMachineLoad.tsx`. Windows and the mobile app show nothing. Check: `hostBattery.test.ts`, the two battery cases in `HostResources.test.ts`, `ThreadDetailsMachineLoad.logic.test.ts` and `.browser.test.tsx`. Upstream: proposed in pingdotgg/t3code discussions #61040 and #46149; drop this section if upstream ships it.
+
 ## 6. Build and release
 
 - R6.1 Builds MUST bake in T3 Connect's public configuration: `T3CODE_RELAY_URL`, `T3CODE_CLERK_PUBLISHABLE_KEY`, `T3CODE_CLERK_JWT_TEMPLATE`, `T3CODE_CLERK_CLI_OAUTH_CLIENT_ID`. Without them, Connect is silently off.
