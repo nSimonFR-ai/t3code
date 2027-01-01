@@ -10,6 +10,7 @@ import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as PlatformError from "effect/PlatformError";
+import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import { ChildProcessSpawner } from "effect/process";
 import * as TestClock from "effect/testing/TestClock";
@@ -134,6 +135,7 @@ const unlimitedCgroup = {
 const linuxHost = (
   files: Record<string, ReadonlyArray<string>>,
   probes: ReturnType<typeof makeHostProbes> = makeHostProbes(),
+  directories: Record<string, Array<string>> = {},
 ) => {
   const reads = new Map<string, number>();
   return HostResources.layer.pipe(
@@ -156,6 +158,7 @@ const linuxHost = (
             reads.set(path, index + 1);
             return Effect.succeed(values[Math.min(index, values.length - 1)]!);
           },
+          readDirectory: (path) => Effect.succeed(directories[path] ?? []),
         }),
         Layer.succeed(HostProcess.Platform, "linux"),
         probes.layer,
@@ -248,6 +251,85 @@ describe("HostResources.layer", () => {
       assert.closeTo(snapshot.cpuUtilization ?? Number.NaN, 0.25, 1e-9);
       assert.strictEqual(snapshot.availableMemoryBytes, 2 * GiB);
     }).pipe(Effect.provide(linuxHost(unlimitedCgroup, makeHostProbes({ busy: 0.25 })))),
+  );
+
+  it.effect("reports a Linux laptop's battery, and none on a host without one", () =>
+    Effect.gen(function* () {
+      const supplies = "/sys/class/power_supply";
+      const files = {
+        ...unlimitedCgroup,
+        [`${supplies}/AC/uevent`]: ["POWER_SUPPLY_TYPE=Mains\nPOWER_SUPPLY_ONLINE=0\n"],
+        [`${supplies}/BAT0/uevent`]: [
+          "POWER_SUPPLY_TYPE=Battery\nPOWER_SUPPLY_STATUS=Discharging\nPOWER_SUPPLY_CAPACITY=64\n",
+        ],
+      };
+      const laptop = yield* read.pipe(
+        Effect.provide(linuxHost(files, makeHostProbes(), { [supplies]: ["AC", "BAT0"] })),
+      );
+      const desktop = yield* read.pipe(
+        Effect.provide(linuxHost(files, makeHostProbes(), { [supplies]: ["AC"] })),
+      );
+
+      expect(laptop.battery).toEqual({ percent: 64, state: "on-battery" });
+      expect(desktop).not.toHaveProperty("battery");
+    }),
+  );
+
+  it.effect("reads a Mac's battery from pmset", () =>
+    Effect.gen(function* () {
+      const commands: Array<string> = [];
+      const layerMac = HostResources.layer.pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            FileSystem.layerNoop({}),
+            Layer.succeed(HostProcess.Platform, "darwin"),
+            makeHostProbes().layer,
+            NativeTelemetryClient.layerTest(),
+            layerConfig,
+            Layer.succeed(
+              ChildProcessSpawner.ChildProcessSpawner,
+              ChildProcessSpawner.make((command) => {
+                const line =
+                  command._tag === "StandardCommand"
+                    ? [command.command, ...command.args].join(" ")
+                    : "";
+                commands.push(line);
+                const output = Stream.make(
+                  new TextEncoder().encode(
+                    line === "/usr/bin/pmset -g batt"
+                      ? "Now drawing from 'AC Power'\n -InternalBattery-0 (id=1)\t41%; charging; 1:20 remaining present: true\n"
+                      : "",
+                  ),
+                );
+                return Effect.succeed(
+                  ChildProcessSpawner.makeHandle({
+                    pid: ChildProcessSpawner.ProcessId(1),
+                    exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+                    exitStatus: Effect.succeed({
+                      _tag: "Exited",
+                      code: ChildProcessSpawner.ExitCode(0),
+                    }),
+                    isRunning: Effect.succeed(false),
+                    kill: () => Effect.void,
+                    unref: Effect.succeed(Effect.void),
+                    stdin: Sink.drain,
+                    stdout: output,
+                    stderr: Stream.empty,
+                    all: output,
+                    getInputFd: () => Sink.drain,
+                    getOutputFd: () => Stream.empty,
+                  }),
+                );
+              }),
+            ),
+          ),
+        ),
+      );
+      const snapshot = yield* read.pipe(Effect.provide(layerMac));
+
+      expect(snapshot.battery).toEqual({ percent: 41, state: "charging" });
+      expect(commands).toContain("/usr/bin/pmset -g batt");
+    }),
   );
 
   it.effect("reports deduplicated local storage disks sorted with symlinked T3 storage first", () =>

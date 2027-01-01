@@ -595,6 +595,7 @@ export function UsageRow({
   tone,
   tick = null,
   value,
+  valueIcon = null,
   ariaValue = value,
   description = [],
   tooltip,
@@ -608,6 +609,8 @@ export function UsageRow({
   /** A marker on the bar, from 0 to 100. */
   readonly tick?: number | null;
   readonly value: string;
+  /** Decorative, before the value; say what it means in `description`. */
+  readonly valueIcon?: ReactNode;
   readonly ariaValue?: string;
   /** Tooltip details a screen reader reads after the value, as part of the row's name. */
   readonly description?: readonly string[];
@@ -681,6 +684,11 @@ export function UsageRow({
                   : "text-foreground/80",
           )}
         >
+          {valueIcon ? (
+            <span aria-hidden className="me-1 inline-flex align-[-0.125em]">
+              {valueIcon}
+            </span>
+          ) : null}
           {value}
         </span>
       </TooltipTrigger>

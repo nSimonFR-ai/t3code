@@ -1,7 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, HostPressureLevel, HostResourcesSnapshot } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  HostBatterySnapshot,
+  HostPressureLevel,
+  HostResourcesSnapshot,
+} from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { useGT, plural, part } from "gt-react";
+import { ZapIcon } from "lucide-react";
 import { use, useState, useSyncExternalStore } from "react";
 
 import { formatBytes } from "../../lib/formatBytes";
@@ -9,6 +15,7 @@ import { environmentHostPressureAtom, environmentPresentations } from "../../sta
 import { serverEnvironment } from "../../state/server";
 import { HiddenThreadContext } from "./backgroundThread";
 import {
+  batteryTone,
   type HostStorageSummary,
   percentOf,
   summarizeHostStorage,
@@ -139,7 +146,33 @@ function DiskTooltip({
   );
 }
 
-/** CPU, memory and disk on the machine the thread runs on, colored by whether work there stalls. */
+export function BatteryRow({ battery }: { readonly battery: HostBatterySnapshot }) {
+  const gt = useGT();
+  const detail =
+    battery.state === "charging"
+      ? gt({ context: "laptop battery state" })`Charging`
+      : battery.state === "plugged-in"
+        ? gt({ context: "laptop battery state" })`Plugged in, not charging`
+        : gt({ context: "laptop battery state" })`On battery`;
+  return (
+    <UsageRow
+      label={gt({ context: "machine load row label" })`Battery`}
+      fill={battery.percent}
+      tone={batteryTone(battery)}
+      muted
+      value={`${battery.percent}%`}
+      valueIcon={
+        battery.state === "charging" ? (
+          <ZapIcon className="size-3 fill-current text-success-foreground" />
+        ) : null
+      }
+      description={[detail]}
+      tooltip={<span className="text-foreground">{detail}</span>}
+    />
+  );
+}
+
+/** CPU, memory, disk and battery on the machine the thread runs on, colored by whether work there stalls. */
 export function ThreadDetailsMachineLoad({
   environmentId,
 }: {
@@ -242,6 +275,7 @@ export function ThreadDetailsMachineLoad({
             }
           />
         ) : null}
+        {snapshot.battery !== undefined ? <BatteryRow battery={snapshot.battery} /> : null}
         {ioTone !== null ? (
           <UsageRow
             label={gt({ context: "machine load row label" })`Disk I/O`}

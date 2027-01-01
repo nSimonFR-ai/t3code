@@ -132,6 +132,14 @@ export const HostDiskSnapshot = Schema.Struct({
 });
 export type HostDiskSnapshot = typeof HostDiskSnapshot.Type;
 
+export const HostBatterySnapshot = Schema.Struct({
+  /** Charge left, averaged over the host's own batteries. */
+  percent: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100 })),
+  /** "plugged-in" is on external power without charging: full, or held at a charge limit. */
+  state: Schema.Literals(["charging", "plugged-in", "on-battery"]),
+});
+export type HostBatterySnapshot = typeof HostBatterySnapshot.Type;
+
 export const HostResourcesSnapshot = Schema.Struct({
   sampledAt: NonNegativeInt,
   cpuUtilization: Schema.NullOr(Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 1 }))),
@@ -143,6 +151,8 @@ export const HostResourcesSnapshot = Schema.Struct({
   diskTotalBytes: Schema.optionalKey(Schema.NullOr(NonNegativeInt)),
   /** Mounted local storage volumes on the host; absent from older servers or when unreadable. */
   disks: Schema.optionalKey(Schema.Array(HostDiskSnapshot)),
+  /** Absent from older servers, and on hosts without a battery or where it can't be read. */
+  battery: Schema.optionalKey(HostBatterySnapshot),
 });
 export type HostResourcesSnapshot = typeof HostResourcesSnapshot.Type;
 
